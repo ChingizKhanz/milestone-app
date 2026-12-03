@@ -1,9 +1,6 @@
 package edu.gcu.cst239.askarov.chingiz.milestone_app;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Path;
@@ -11,64 +8,43 @@ import java.nio.file.Path;
 import edu.gcu.cst239.askarov.chingiz.milestone_app.services.FileService;
 import edu.gcu.cst239.askarov.chingiz.milestone_app.services.InventoryManager;
 import edu.gcu.cst239.askarov.chingiz.milestone_app.services.InventoryService;
-import edu.gcu.cst239.askarov.chingiz.milestone_app.services.ProductCommandService;
 
 /**
- * Product Store server. Serves one client at a time over TCP and
- * answers every command with one line of JSON.
+ * Product Store server. Accepts clients on a TCP port and starts one
+ * ProductStoreServerWorker thread for each client.
  */
 public class ProductStoreServer {
 
     /** The port the server listens on and the client connects to. */
     public static final int PORT = 6060;
 
-    private final ProductCommandService commandService;
+    private final InventoryService inventoryService;
 
     /**
      * Creates the server.
      *
-     * @param commandService the service that runs the client's commands
+     * @param inventoryService the inventory shared by every client
      */
-    public ProductStoreServer(ProductCommandService commandService) {
-        this.commandService = commandService;
+    public ProductStoreServer(InventoryService inventoryService) {
+        this.inventoryService = inventoryService;
     }
 
     /**
-     * Listens on the port and handles clients one after another.
+     * Listens on the port and starts a new worker thread for every client.
      *
      * @param port the TCP port to listen on
      */
     public void start(int port) {
-        System.out.println("Product Store server listening on port " + port);
         try (ServerSocket serverSocket = new ServerSocket(port)) {
+            System.out.println("Chingiz Askarov - Product Store server listening on port " + port);
             while (true) {
                 Socket clientSocket = serverSocket.accept();
-                handleClient(clientSocket);
+                Runnable worker = new ProductStoreServerWorker(clientSocket, inventoryService);
+                new Thread(worker).start();
             }
         } catch (IOException ex) {
-            System.err.println("Server error: " + ex.getMessage());
+            System.err.println("Server stopped: " + ex.getMessage());
         }
-    }
-
-    private void handleClient(Socket socket) {
-        System.out.println("Client connected: " + socket.getRemoteSocketAddress());
-        try (socket;
-                BufferedReader input = new BufferedReader(
-                        new InputStreamReader(socket.getInputStream()));
-                PrintWriter output = new PrintWriter(socket.getOutputStream(), true)) {
-
-            String message;
-            while ((message = input.readLine()) != null) {
-                if (message.equals(".")) {
-                    output.println("Goodbye");
-                    break;
-                }
-                output.println(commandService.processMessage(message));
-            }
-        } catch (IOException ex) {
-            System.err.println("Client error: " + ex.getMessage());
-        }
-        System.out.println("Client disconnected");
     }
 
     /**
@@ -82,6 +58,6 @@ public class ProductStoreServer {
                 Path.of("src", "main", "resources", "data", "categories.json"),
                 Path.of("src", "main", "resources", "data", "products.json")));
         System.out.println("Loaded " + inventoryService.getAllInventoryItems().size() + " products from JSON.");
-        new ProductStoreServer(new ProductCommandService(inventoryService)).start(PORT);
+        new ProductStoreServer(inventoryService).start(PORT);
     }
 }

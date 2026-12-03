@@ -29,12 +29,12 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public List<InventoryItem> getAllInventoryItems() {
+    public synchronized List<InventoryItem> getAllInventoryItems() {
         return List.copyOf(inventory);
     }
 
     @Override
-    public InventoryItem getInventoryItemByProductId(int productId) {
+    public synchronized InventoryItem getInventoryItemByProductId(int productId) {
         for (InventoryItem item : inventory) {
             if (item.getProduct().getId() == productId) {
                 return item;
@@ -44,7 +44,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public List<InventoryItem> searchProductsByName(String searchTerm) {
+    public synchronized List<InventoryItem> searchProductsByName(String searchTerm) {
         List<InventoryItem> results = new ArrayList<>();
         String term = searchTerm.toLowerCase();
         for (InventoryItem item : inventory) {
@@ -56,7 +56,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public List<InventoryItem> searchProductsByDescription(String searchTerm) {
+    public synchronized List<InventoryItem> searchProductsByDescription(String searchTerm) {
         List<InventoryItem> results = new ArrayList<>();
         String term = searchTerm.toLowerCase();
         for (InventoryItem item : inventory) {
@@ -68,7 +68,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public boolean addInventoryItem(InventoryItem item) {
+    public synchronized boolean addInventoryItem(InventoryItem item) {
         if (item == null) {
             return false;
         }
@@ -81,7 +81,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public boolean updateProduct(Product updatedProduct) {
+    public synchronized boolean updateProduct(Product updatedProduct) {
         for (int i = 0; i < inventory.size(); i++) {
             InventoryItem old = inventory.get(i);
             if (old.getProduct().getId() == updatedProduct.getId()) {
@@ -94,7 +94,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public boolean updateQuantity(int productId, int quantityInStock) {
+    public synchronized boolean updateQuantity(int productId, int quantityInStock) {
         if (quantityInStock < 0) {
             return false;
         }
@@ -110,7 +110,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public boolean removeProductById(int productId) {
+    public synchronized boolean removeProductById(int productId) {
         InventoryItem item = getInventoryItemByProductId(productId);
         if (item == null) {
             return false;
@@ -120,7 +120,7 @@ public class InventoryManager implements InventoryService {
     }
 
     @Override
-    public void clearInventory() {
+    public synchronized void clearInventory() {
         inventory.clear();
     }
 
@@ -129,7 +129,7 @@ public class InventoryManager implements InventoryService {
      * @return the inventory items in name order
      */
     @Override
-    public List<InventoryItem> getInventoryItemsSortedByName() {
+    public synchronized List<InventoryItem> getInventoryItemsSortedByName() {
         List<InventoryItem> sorted = new ArrayList<>(inventory);
         sorted.sort(Comparator.comparing(item -> item.getProduct().getName()));
         return sorted;
@@ -140,7 +140,7 @@ public class InventoryManager implements InventoryService {
      * @return the inventory items from oldest to newest
      */
     @Override
-    public List<InventoryItem> getInventoryItemsSortedByDate() {
+    public synchronized List<InventoryItem> getInventoryItemsSortedByDate() {
         List<InventoryItem> sorted = new ArrayList<>(inventory);
         sorted.sort(Comparator.comparing(item -> item.getProduct().getDateOfManufacture()));
         return sorted;
@@ -151,7 +151,7 @@ public class InventoryManager implements InventoryService {
      * @return the inventory items from cheapest to most expensive
      */
     @Override
-    public List<InventoryItem> getInventoryItemsSortedByPrice() {
+    public synchronized List<InventoryItem> getInventoryItemsSortedByPrice() {
         List<InventoryItem> sorted = new ArrayList<>(inventory);
         sorted.sort(Comparator.comparingDouble(item -> item.getProduct().getPrice()));
         return sorted;
